@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Thái đz</title>
+  <style>
+    /* --- RESET & GLOBAL: BLACK FULLSCREEN CANVAS --- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000; /* pure black */
+      overflow: hidden;    /* no scrollbars */
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+    }
+
+    /* --- MAIN CONTAINER: black, centered, no video preview --- */
+    .container {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2.5rem;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    /* --- HIDDEN VIDEO WRAPPER (no preview, completely invisible) --- */
+    .video-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      z-index: 0;
+      /* hidden until triggered */
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .video-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #000;
+    }
+
+    /* when active (jumpscare triggered) we show the video */
+    .video-wrapper.active {
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 100;
+    }
+
+    /* --- THE ONE BUTTON: centered, scary, on black --- */
+    .jump-btn {
+      background: #1a0e0e;
+      border: 2px solid #4a2a2a;
+      padding: 1.4rem 3.2rem;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #f0e0e0;
+      border-radius: 80px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(180, 20, 20, 0.3), 0 8px 0 #0a0505;
+      transition: all 0.08s ease;
+      letter-spacing: 2.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: linear-gradient(145deg, #261515, #140b0b);
+      z-index: 10;
+      position: relative;
+      animation: pulseGlow 2.6s infinite ease-in-out;
+      min-width: 260px;
+      text-shadow: 0 0 12px rgba(200, 50, 50, 0.3);
+    }
+
+    .jump-btn:hover {
+      background: #361e1e;
+      box-shadow: 0 0 50px rgba(210, 30, 30, 0.5), 0 6px 0 #0a0505;
+      transform: translateY(-2px);
+    }
+
+    .jump-btn:active {
+      transform: translateY(8px);
+      box-shadow: 0 0 40px rgba(200, 20, 20, 0.4), 0 2px 0 #0a0505;
+      animation: none;
+    }
+
+    .jump-btn .icon {
+      font-size: 2.2rem;
+      line-height: 1;
+    }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 20px rgba(180, 20, 20, 0.2), 0 8px 0 #0a0505; }
+      50% { box-shadow: 0 0 60px rgba(220, 30, 30, 0.7), 0 8px 0 #0a0505; }
+      100% { box-shadow: 0 0 20px rgba(180, 20, 20, 0.2), 0 8px 0 #0a0505; }
+    }
+
+    /* small info (barely visible, but keeps the black aesthetic) */
+    .footnote {
+      position: fixed;
+      bottom: 1.2rem;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #1f1f1f;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      z-index: 5;
+      pointer-events: none;
+      font-weight: 300;
+    }
+
+    .footnote span {
+      background: #0a0a0a;
+      padding: 0.2rem 1.2rem;
+      border-radius: 30px;
+      border: 1px solid #1a1a1a;
+      color: #2a2a2a;
+    }
+
+    /* responsive */
+    @media (max-width: 500px) {
+      .jump-btn {
+        font-size: 1.4rem;
+        padding: 1.1rem 1.8rem;
+        min-width: 200px;
+        gap: 10px;
+      }
+      .jump-btn .icon {
+        font-size: 1.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<!-- 
+  BLACK FULLSCREEN BACKGROUND (body + container)
+  Only a single button is visible.
+  The video is hidden completely until clicked.
+  AUDIO IS ALWAYS ENABLED (mute=0)
+-->
+<div class="container">
+  <!-- hidden video wrapper (no preview, no visibility) -->
+  <div class="video-wrapper" id="videoWrapper">
+    <iframe 
+      id="scareIframe"
+      src="https://vlipsy.com/embed/nwbQ9bDF" 
+      title="Jump Scare - Creepy doll"
+      allow="autoplay; fullscreen"
+      loading="lazy"
+      referrerpolicy="no-referrer"
+    ></iframe>
+  </div>
+
+  <!-- THE ONE BUTTON: click = fullscreen + jumpscare (ALWAYS AUDIO) -->
+  <button class="jump-btn" id="jumpscareTrigger">
+    <span class="icon">🔪</span> CLICK THIS <span class="icon">🔪</span>
+  </button>
+
+  <div class="footnote">
+    <span>⚠️ LOUD · FULLSCREEN · AUDIO</span>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const triggerBtn = document.getElementById('jumpscareTrigger');
+    const videoWrapper = document.getElementById('videoWrapper');
+    const iframe = document.getElementById('scareIframe');
+
+    // --- CORE FUNCTION: fullscreen + play with ALWAYS AUDIO ---
+    function triggerJumpscare() {
+      if (!iframe || !videoWrapper) return;
+
+      // 1. Make video wrapper visible (reveal the iframe)
+      videoWrapper.classList.add('active');
+
+      // 2. Force video to autoplay with AUDIO (vlipsy ?autoplay=1 & mute=0)
+      let src = iframe.getAttribute('src') || 'https://vlipsy.com/embed/nwbQ9bDF';
+      
+      // clean previous autoplay / mute params
+      src = src.replace(/[?&]autoplay=\d/g, '');
+      src = src.replace(/[?&]mute=[01]/g, '');
+      
+      const separator = src.includes('?') ? '&' : '?';
+      // autoplay=1 + mute=0  => AUDIO ALWAYS ON
+      src = src + separator + 'autoplay=1&mute=0';
+      
+      // reload iframe with new src (triggers autoplay with audio)
+      iframe.src = src;
+
+      // 3. Request fullscreen on the iframe (or wrapper)
+      try {
+        // try iframe first
+        if (iframe.requestFullscreen) {
+          iframe.requestFullscreen();
+        } else if (iframe.webkitRequestFullscreen) {
+          iframe.webkitRequestFullscreen();
+        } else if (iframe.mozRequestFullScreen) {
+          iframe.mozRequestFullScreen();
+        } else if (iframe.msRequestFullscreen) {
+          iframe.msRequestFullscreen();
+        } else {
+          // fallback: video wrapper
+          if (videoWrapper.requestFullscreen) videoWrapper.requestFullscreen();
+          else if (videoWrapper.webkitRequestFullscreen) videoWrapper.webkitRequestFullscreen();
+        }
+      } catch (e) {
+        // fullscreen might be blocked, but we try.
+        console.warn('Fullscreen request was blocked.');
+      }
+
+      // 4. Haptic feedback (vibration)
+      if (navigator.vibrate) {
+        navigator.vibrate([60, 80, 60, 80, 150]);
+      }
+
+      // 5. Visual feedback on button (flash)
+      const originalHTML = triggerBtn.innerHTML;
+      triggerBtn.innerHTML = '💀 BOO! 💀';
+      triggerBtn.style.animation = 'none';
+      triggerBtn.style.transform = 'scale(0.95)';
+      triggerBtn.style.boxShadow = '0 0 80px rgba(255, 0, 0, 0.8)';
+      
+      setTimeout(() => {
+        triggerBtn.innerHTML = originalHTML;
+        triggerBtn.style.animation = 'pulseGlow 2.6s infinite ease-in-out';
+        triggerBtn.style.transform = '';
+        triggerBtn.style.boxShadow = '';
+      }, 1400);
+
+      // 6. Focus the iframe
+      iframe.focus();
+
+      // 7. EXTRA: ensure audio is not muted by browser (some browsers block autoplay)
+      //    we already set mute=0, but we also try to play via iframe contentWindow
+      //    (cross-origin might not work, but we try)
+      try {
+        // attempt to un-mute via iframe's contentWindow (if same origin)
+        // but vlipsy is cross-origin, so this will likely fail silently.
+        // the URL params are the reliable way.
+        if (iframe.contentWindow) {
+          // we can't do much cross-origin, but we keep the param.
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    // --- attach click event ---
+    triggerBtn.addEventListener('click', triggerJumpscare);
+
+    // --- ensure video is hidden on load (no preview) ---
+    // we set the iframe src without autoplay, and wrapper is hidden.
+    const cleanSrc = 'https://vlipsy.com/embed/nwbQ9bDF';
+    if (iframe && !iframe.src) {
+      iframe.src = cleanSrc;
+    } else if (iframe) {
+      // remove any autoplay/mute from initial src
+      let current = iframe.src;
+      current = current.replace(/[?&]autoplay=\d/g, '');
+      current = current.replace(/[?&]mute=[01]/g, '');
+      if (current.endsWith('?') || current.endsWith('&')) {
+        current = current.slice(0, -1);
+      }
+      iframe.src = current;
+    }
+
+    // wrapper starts hidden (class .active removed)
+    videoWrapper.classList.remove('active');
+
+    // --- optional: if user exits fullscreen, we keep video playing ---
+    document.addEventListener('fullscreenchange', () => {
+      // nothing needed, but we keep video visible
+    });
+
+    console.log('Jumpscare ready · black screen · one button · ALWAYS AUDIO');
+  })();
+</script>
+
+<!-- 
+  Design:
+  - Pure black background (body + container).
+  - Video wrapper is hidden (opacity:0, pointer-events:none) until click.
+  - One button centered, pulsing, with dark horror style.
+  - Click = show video + fullscreen + autoplay with ALWAYS AUDIO (mute=0).
+  - No preview, no visible video before click.
+  - Vibration + button feedback enhance the scare.
+  - Audio is forced on via URL parameters & no mute option.
+-->
+</body>
+</html>
